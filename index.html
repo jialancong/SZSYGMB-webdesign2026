@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>语音识别 · 三阶段可视化</title>
+    <style>
+        :root {
+            --bg: #f5f5f7;
+            --surface: #ffffff;
+            --surface-secondary: #f0f0f5;
+            --text: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --text-tertiary: #86868b;
+            --accent: #0071e3;
+            --accent-hover: #0077ed;
+            --accent-glow: rgba(0, 113, 227, 0.35);
+            --danger: #ff3b30;
+            --danger-hover: #e0352b;
+            --border: #d2d2d7;
+            --border-light: #e5e5ea;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
+            --shadow-button: 0 2px 8px rgba(0, 113, 227, 0.3);
+            --radius-sm: 10px;
+            --radius: 16px;
+            --radius-lg: 24px;
+            --radius-full: 9999px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', 'Monaco', monospace;
+            --wave-color: #0071e3;
+            --wave-color-active: #0071e3;
+            --grid-line: #e0e0e5;
+        }
+
+        [data-theme="dark"] {
+            --bg: #1c1c1e;
+            --surface: #2c2c2e;
+            --surface-secondary: #3a3a3c;
+            --text: #f5f5f7;
+            --text-secondary: #a1a1a6;
+            --text-tertiary: #6e6e73;
+            --accent: #0a84ff;
+            --accent-hover: #409cff;
+            --accent-glow: rgba(10, 132, 255, 0.45);
+            --danger: #ff453a;
+            --danger-hover: #ff6961;
+            --border: #48484a;
+            --border-light: #3a3a3c;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+            --shadow-button: 0 2px 12px rgba(10, 132, 255, 0.4);
+            --wave-color: #0a84ff;
+            --wave-color-active: #409cff;
+            --grid-line: #4a4a4e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            transition: background var(--transition), color var(--transition);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 750px;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            padding: 24px 20px 20px;
+            transition: background var(--transition), box-shadow var(--transition);
+            border: 1px solid var(--border-light);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .app-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+        }
+        .app-title .icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap;
+            font-family: inherit;
+            outline: none;
+        }
+        .btn:hover {
+            background: var(--surface-secondary);
+            border-color: var(--text-tertiary);
+        }
+        .btn:active {
+            transform: scale(0.96);
+            transition: transform 0.1s;
+        }
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border-radius: 50%;
+            justify-content: center;
+            font-size: 1.1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            cursor: pointer;
+            transition: all var(--transition);
+            flex-shrink: 0;
+        }
+        .btn-icon:hover {
+            background: var(--surface-secondary);
+            border-color: var(--text-tertiary);
+        }
+        .btn-accent {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            font-weight: 600;
+            box-shadow: var(--shadow-button);
+        }
+        .btn-accent:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+            border: none;
+            font-weight: 600;
+        }
+        .btn-danger:hover {
+            background: var(--danger-hover);
+        }
+
+        .lang-select {
+            padding: 7px 12px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.85rem;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all var(--transition);
+            outline: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236e6e73' d='M6 8.825a.5.5 0 0 1-.354-.146l-4-4a.5.5 0 0 1 .708-.707L6 7.618l3.646-3.646a.5.5 0 0 1 .708.707l-4 4A.5.5 0 0 1 6 8.825z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 30px;
+            min-width: 130px;
+        }
+        .lang-select:hover {
+            border-color: var(--text-tertiary);
+        }
+
+        /* 主预览 */
+        .visualizer-container {
+            width: 100%;
+            height: 75px;
+            border-radius: var(--radius);
+            background: var(--surface-secondary);
+            margin-bottom: 14px;
+            overflow: hidden;
+            position: relative;
+            transition: all var(--transition);
+            border: 1px solid transparent;
+        }
+        .visualizer-container.active {
+            border-color: var(--accent);
+            box-shadow: inset 0 0 0 1px var(--accent-glow);
+        }
+        .visualizer-container canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .visualizer-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-tertiary);
+            font-size: 0.8rem;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        /* 三阶段面板 */
+        .processing-stages {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .stage-card {
+            background: var(--surface-secondary);
+            border-radius: var(--radius);
+            padding: 10px;
+            border: 1px solid var(--border-light);
+            transition: all var(--transition);
+            display: flex;
+            flex-direction: column;
+        }
+        .stage-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-align: center;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stage-card canvas {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 4/3;
+            background: var(--surface);
+            border-radius: var(--radius-sm);
+            display: block;
+            border: 1px solid var(--border-light);
+        }
+
+        .record-button-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 8px 0 16px;
+            position: relative;
+        }
+        .record-button {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer;
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 6px 24px var(--accent-glow);
+            outline: none;
+        }
+        .record-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 32px var(--accent-glow);
+        }
+        .record-button:active {
+            transform: scale(0.94);
+            transition: transform 0.1s;
+        }
+        .record-button.recording {
+            background: var(--danger);
+            width: 96px;
+            height: 96px;
+            box-shadow: 0 6px 28px rgba(255, 59, 48, 0.45);
+            animation: recordPulse 2s ease-in-out infinite;
+        }
+        @keyframes recordPulse {
+            0%,
+            100% {
+                box-shadow: 0 6px 28px rgba(255, 59, 48, 0.4);
+            }
+            50% {
+                box-shadow: 0 6px 40px rgba(255, 59, 48, 0.7), 0 0 0 20px rgba(255, 59, 48, 0);
+            }
+        }
+
+        .ripple-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 1;
+            animation: none;
+        }
+        .ripple-ring.active {
+            animation: rippleOut 1.6s ease-out infinite;
+        }
+        .ripple-ring:nth-child(2) {
+            animation-delay: 0s;
+        }
+        .ripple-ring:nth-child(3) {
+            animation-delay: 0.5s;
+        }
+        .ripple-ring:nth-child(4) {
+            animation-delay: 1s;
+        }
+        @keyframes rippleOut {
+            0% {
+                width: 88px;
+                height: 88px;
+                opacity: 0.6;
+            }
+            100% {
+                width: 170px;
+                height: 170px;
+                opacity: 0;
+            }
+        }
+        .record-button.recording~.ripple-ring.active {
+            border-color: var(--danger);
+            animation: rippleOutDanger 1.6s ease-out infinite;
+        }
+        @keyframes rippleOutDanger {
+            0% {
+                width: 96px;
+                height: 96px;
+                opacity: 0.5;
+            }
+            100% {
+                width: 190px;
+                height: 190px;
+                opacity: 0;
+            }
+        }
+
+        .status-indicator {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            min-height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-tertiary);
+            transition: all var(--transition);
+        }
+        .status-dot.listening {
+            background: #34c759;
+            animation: dotBlink 0.8s ease-in-out infinite;
+        }
+        .status-dot.error {
+            background: var(--danger);
+        }
+        @keyframes dotBlink {
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 6px #34c759;
+            }
+            50% {
+                opacity: 0.3;
+                box-shadow: 0 0 2px #34c759;
+            }
+        }
+
+        .transcript-area {
+            width: 100%;
+            min-height: 90px;
+            max-height: 250px;
+            overflow-y: auto;
+            background: var(--surface-secondary);
+            border-radius: var(--radius);
+            padding: 14px;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--text);
+            transition: all var(--transition);
+            border: 1px solid transparent;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+        .transcript-area.has-content {
+            border-color: var(--border-light);
+        }
+        .transcript-placeholder {
+            color: var(--text-tertiary);
+            text-align: center;
+            padding: 25px 10px;
+            font-size: 0.9rem;
+        }
+        .interim-text {
+            color: var(--text-tertiary);
+            font-style: italic;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .action-row .btn {
+            flex: 1;
+            min-width: 60px;
+            justify-content: center;
+        }
+
+        .history-section {
+            border-top: 1px solid var(--border-light);
+            padding-top: 12px;
+            margin-top: 6px;
+        }
+        .history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .history-header h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .history-list {
+            list-style: none;
+            max-height: 180px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .history-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 8px 10px;
+            background: var(--surface-secondary);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all var(--transition);
+            font-size: 0.85rem;
+            line-height: 1.5;
+            border: 1px solid transparent;
+        }
+        .history-item:hover {
+            background: var(--surface);
+            border-color: var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+        .history-item .time-label {
+            font-size: 0.7rem;
+            color: var(--text-tertiary);
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-width: 44px;
+            text-align: right;
+            font-family: var(--font-mono);
+        }
+        .history-item .content {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .history-item .copy-btn {
+            flex-shrink: 0;
+            opacity: 0;
+            transition: opacity var(--transition);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--accent);
+            font-size: 0.8rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .history-item:hover .copy-btn {
+            opacity: 1;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1d1d1f;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: var(--radius-full);
+            font-size: 0.85rem;
+            font-weight: 500;
+            z-index: 999;
+            pointer-events: none;
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            white-space: nowrap;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        [data-theme="dark"] .toast {
+            background: #f5f5f7;
+            color: #1d1d1f;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        @media (max-width: 700px) {
+            .processing-stages {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 480px) {
+            .app-container {
+                padding: 14px 10px 12px;
+            }
+            .app-title {
+                font-size: 1.1rem;
+            }
+            .record-button {
+                width: 72px;
+                height: 72px;
+                font-size: 1.6rem;
+            }
+            .record-button.recording {
+                width: 80px;
+                height: 80px;
+            }
+            @keyframes rippleOut {
+                0% {
+                    width: 72px;
+                    height: 72px;
+                    opacity: 0.6;
+                }
+                100% {
+                    width: 140px;
+                    height: 140px;
+                    opacity: 0;
+                }
+            }
+            @keyframes rippleOutDanger {
+                0% {
+                    width: 80px;
+                    height: 80px;
+                    opacity: 0.5;
+                }
+                100% {
+                    width: 160px;
+                    height: 160px;
+                    opacity: 0;
+                }
+            }
+            .transcript-area {
+                min-height: 70px;
+                max-height: 180px;
+                font-size: 0.9rem;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div class="app-container">
+        <!-- 头部 -->
+        <div class="app-header">
+            <div class="app-title">
+                <span class="icon">🎙️</span>
+                <span>语音识别</span>
+            </div>
+            <div class="header-actions">
+                <select class="lang-select" id="languageSelect" title="选择识别语言">
+                    <option value="zh-CN">🇨🇳 中文普通话</option>
+                    <option value="en-US">🇺🇸 English (US)</option>
+                    <option value="en-GB">🇬🇧 English (UK)</option>
+                    <option value="ja-JP">🇯🇵 日本語</option>
+                    <option value="ko-KR">🇰🇷 한국어</option>
+                    <option value="yue-HK">🇭🇰 粤语</option>
+                    <option value="fr-FR">🇫🇷 Français</option>
+                    <option value="de-DE">🇩🇪 Deutsch</option>
+                    <option value="es-ES">🇪🇸 Español</option>
+                    <option value="pt-BR">🇧🇷 Português</option>
+                </select>
+                <button class="btn-icon" id="themeToggle" title="切换深色/浅色模式" aria-label="切换主题">🌓</button>
+            </div>
+        </div>
+
+        <!-- 快速预览波形 -->
+        <div class="visualizer-container" id="visualizerContainer">
+            <canvas id="visualizerCanvas"></canvas>
+            <div class="visualizer-placeholder" id="visualizerPlaceholder">🎤 点击按钮开始录音，此处实时预览</div>
+        </div>
+
+        <!-- 三阶段处理可视化 -->
+        <div class="processing-stages" id="processingStages">
+            <div class="stage-card">
+                <div class="stage-title">📊 原始时域波形 (含噪声)</div>
+                <canvas id="originalWaveCanvas"></canvas>
+            </div>
+            <div class="stage-card">
+                <div class="stage-title">🔇 降噪处理后波形</div>
+                <canvas id="denoisedWaveCanvas"></canvas>
+            </div>
+            <div class="stage-card">
+                <div class="stage-title">📈 频域特征 (频谱)</div>
+                <canvas id="freqCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- 状态指示 -->
+        <div class="status-indicator" id="statusIndicator">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">准备就绪，点击下方按钮开始</span>
+        </div>
+
+        <!-- 录音按钮 -->
+        <div class="record-button-wrapper">
+            <button class="record-button" id="recordButton" aria-label="开始录音">🎤</button>
+            <div class="ripple-ring" id="ripple1"></div>
+            <div class="ripple-ring" id="ripple2"></div>
+            <div class="ripple-ring" id="ripple3"></div>
+        </div>
+
+        <!-- 识别文字 -->
+        <div class="transcript-area" id="transcriptArea" contenteditable="false" aria-label="识别文字显示区域">
+            <div class="transcript-placeholder" id="transcriptPlaceholder">识别的文字将实时显示在这里...</div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="action-row">
+            <button class="btn" id="copyBtn">📋 复制</button>
+            <button class="btn" id="clearBtn">🗑️ 清除</button>
+            <button class="btn" id="downloadBtn">💾 下载</button>
+        </div>
+
+        <!-- 历史记录 -->
+        <div class="history-section">
+            <div class="history-header">
+                <h3>📝 识别历史</h3>
+                <button class="btn" id="clearHistoryBtn" style="font-size:0.75rem;padding:4px 10px;">清空记录</button>
+            </div>
+            <ul class="history-list" id="historyList">
+                <li class="history-empty">暂无识别记录</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            // DOM 元素
+            const recordButton = document.getElementById('recordButton');
+            const transcriptArea = document.getElementById('transcriptArea');
+            const transcriptPlaceholder = document.getElementById('transcriptPlaceholder');
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            const languageSelect = document.getElementById('languageSelect');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const historyList = document.getElementById('historyList');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            const themeToggle = document.getElementById('themeToggle');
+            const toast = document.getElementById('toast');
+            const visualizerContainer = document.getElementById('visualizerContainer');
+            const visualizerCanvas = document.getElementById('visualizerCanvas');
+            const visualizerPlaceholder = document.getElementById('visualizerPlaceholder');
+            const ripple1 = document.getElementById('ripple1');
+            const ripple2 = document.getElementById('ripple2');
+            const ripple3 = document.getElementById('ripple3');
+            const allRipples = [ripple1, ripple2, ripple3];
+
+            // 三阶段 canvas
+            const originalWaveCanvas = document.getElementById('originalWaveCanvas');
+            const denoisedWaveCanvas = document.getElementById('denoisedWaveCanvas');
+            const freqCanvas = document.getElementById('freqCanvas');
+
+            // 状态变量
+            let isRecording = false;
+            let recognition = null;
+            let finalTranscript = '';
+            let interimTranscript = '';
+            let userStoppedManually = false;
+            let restartTimeout = null;
+            let autoRestartCount = 0;
+            const MAX_AUTO_RESTART = 8;
+            let historyRecords = [];
+
+            let audioContext = null;
+            let analyser = null;
+            let microphoneStream = null;
+            let animationFrameId = null;
+            let canvasCtx = null;
+            let canvasWidth = 0;
+            let canvasHeight = 0;
+
+            // 三阶段绘图上下文与尺寸
+            let origCtx, denoCtx, freqCtx;
+            let origW, origH, denoW, denoH, freqW, freqH;
+
+            // 采样率（默认值，真实设备会更新）
+            let currentSampleRate = 44100;
+
+            // 时域波形放大系数（补偿输入音量小的问题）
+            const TIME_DOMAIN_GAIN = 3.0;
+
+            function init() {
+                loadTheme();
+                loadHistory();
+                renderHistory();
+                initCanvases();
+                checkBrowserSupport();
+                bindEvents();
+                setDefaultLanguage();
+                drawIdleWaveform();
+            }
+
+            function setDefaultLanguage() {
+                const browserLang = navigator.language || 'zh-CN';
+                const options = languageSelect.options;
+                for (let i = 0; i < options.length; i++) {
+                    if (options[i].value === browserLang) {
+                        languageSelect.value = browserLang;
+                        return;
+                    }
+                }
+                const mainLang = browserLang.split('-')[0];
+                for (let i = 0; i < options.length; i++) {
+                    if (options[i].value.startsWith(mainLang)) {
+                        languageSelect.value = options[i].value;
+                        break;
+                    }
+                }
+            }
+
+            function initCanvases() {
+                canvasCtx = visualizerCanvas.getContext('2d');
+                origCtx = originalWaveCanvas.getContext('2d');
+                denoCtx = denoisedWaveCanvas.getContext('2d');
+                freqCtx = freqCanvas.getContext('2d');
+                resizeAllCanvases();
+                window.addEventListener('resize', () => {
+                    resizeAllCanvases();
+                    if (!isRecording) drawIdleWaveform();
+                });
+            }
+
+            function resizeAllCanvases() {
+                const dpr = window.devicePixelRatio || 1;
+                // 主预览
+                const rectMain = visualizerContainer.getBoundingClientRect();
+                canvasWidth = rectMain.width;
+                canvasHeight = rectMain.height;
+                visualizerCanvas.width = canvasWidth * dpr;
+                visualizerCanvas.height = canvasHeight * dpr;
+                visualizerCanvas.style.width = canvasWidth + 'px';
+                visualizerCanvas.style.height = canvasHeight + 'px';
+                canvasCtx.setTransform(1, 0, 0, 1, 0, 0);
+                canvasCtx.scale(dpr, dpr);
+
+                // 三阶段 canvas 尺寸
+                function resizeStageCanvas(canvas, ctx) {
+                    const parent = canvas.parentElement;
+                    const width = parent.clientWidth - 20;
+                    const height = width * 0.75;
+                    canvas.width = width * dpr;
+                    canvas.height = height * dpr;
+                    canvas.style.width = width + 'px';
+                    canvas.style.height = height + 'px';
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.scale(dpr, dpr);
+                    return { w: width, h: height };
+                }
+                const origDim = resizeStageCanvas(originalWaveCanvas, origCtx);
+                const denoDim = resizeStageCanvas(denoisedWaveCanvas, denoCtx);
+                const freqDim = resizeStageCanvas(freqCanvas, freqCtx);
+                origW = origDim.w;
+                origH = origDim.h;
+                denoW = denoDim.w;
+                denoH = denoDim.h;
+                freqW = freqDim.w;
+                freqH = freqDim.h;
+            }
+
+            function drawIdleWaveform() {
+                if (!canvasCtx || canvasWidth <= 0 || canvasHeight <= 0) return;
+                canvasCtx.clearRect(0, 0, canvasWidth, canvasHeight);
+                const centerY = canvasHeight / 2;
+                const barCount = 40;
+                const barWidth = (canvasWidth / barCount) * 0.5;
+                const gap = (canvasWidth / barCount) * 0.5;
+                const maxBarHeight = canvasHeight * 0.5;
+                for (let i = 0; i < barCount; i++) {
+                    const x = i * (barWidth + gap) + gap / 2;
+                    const t = Date.now() / 1800 + i * 0.3;
+                    const h = maxBarHeight * 0.12 * (0.5 + 0.5 * Math.sin(t));
+                    const y = centerY - h / 2;
+                    canvasCtx.fillStyle = `rgba(120,120,128,0.25)`;
+                    canvasCtx.beginPath();
+                    canvasCtx.roundRect(x, y, barWidth, h, barWidth / 2);
+                    canvasCtx.fill();
+                }
+                requestAnimationFrame(() => {
+                    if (!isRecording && canvasCtx) drawIdleWaveform();
+                });
+            }
+
+            function checkBrowserSupport() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                    updateStatus('error', '⚠️ 浏览器不支持语音识别，请使用 Chrome 或 Edge');
+                    recordButton.disabled = true;
+                    recordButton.style.opacity = '0.5';
+                    recordButton.style.cursor = 'not-allowed';
+                    recordButton.title = '浏览器不支持语音识别API';
+                    showToast('⚠️ 请使用 Chrome 或 Edge 浏览器');
+                } else {
+                    updateStatus('ready', '准备就绪，点击下方按钮开始');
+                }
+            }
+
+            function createRecognition() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) return null;
+                const rec = new SpeechRecognition();
+                rec.continuous = true;
+                rec.interimResults = true;
+                rec.lang = languageSelect.value;
+                rec.maxAlternatives = 1;
+
+                rec.onstart = () => {
+                    isRecording = true;
+                    userStoppedManually = false;
+                    autoRestartCount = 0;
+                    updateUIForRecording();
+                    updateStatus('listening', '🔊 正在聆听...');
+                    startAudioVisualization();
+                };
+                rec.onresult = (event) => {
+                    let newInterim = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const result = event.results[i];
+                        if (result.isFinal) {
+                            finalTranscript += result[0].transcript;
+                        } else {
+                            newInterim += result[0].transcript;
+                        }
+                    }
+                    interimTranscript = newInterim;
+                    updateTranscriptDisplay();
+                    if (newInterim.length > 0) updateStatus('listening', '🔊 识别中...');
+                };
+                rec.onerror = (event) => {
+                    console.warn('Recognition error:', event.error);
+                    if (event.error === 'not-allowed') {
+                        updateStatus('error', '🚫 麦克风权限被拒绝');
+                        stopRecording(true);
+                        showToast('🚫 请允许麦克风权限');
+                    } else if (event.error === 'audio-capture') {
+                        updateStatus('error', '🎤 无法访问麦克风');
+                        stopRecording(true);
+                    } else if (event.error === 'network') {
+                        updateStatus('error', '🌐 网络异常');
+                        stopRecording(true);
+                        showToast('🌐 网络异常，请检查连接');
+                    } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
+                        updateStatus('error', `⚠️ 识别错误: ${event.error}`);
+                    }
+                };
+                rec.onend = () => {
+                    if (!userStoppedManually && isRecording && autoRestartCount < MAX_AUTO_RESTART) {
+                        autoRestartCount++;
+                        updateStatus('listening', `🔄 自动恢复中...(${autoRestartCount}/${MAX_AUTO_RESTART})`);
+                        restartTimeout = setTimeout(() => {
+                            if (!userStoppedManually && isRecording) {
+                                try { rec.start(); } catch (e) { handleRecordingEnd(); }
+                            }
+                        }, 300);
+                    } else {
+                        handleRecordingEnd();
+                    }
+                };
+                return rec;
+            }
+
+            function handleRecordingEnd() {
+                isRecording = false;
+                updateUIForIdle();
+                stopAudioVisualization();
+                if (finalTranscript.trim().length > 0) {
+                    saveToHistory(finalTranscript.trim());
+                    renderHistory();
+                    updateStatus('ready', '✅ 识别完成');
+                } else {
+                    updateStatus('ready', '准备就绪');
+                }
+                finalTranscript = '';
+                interimTranscript = '';
+                updateTranscriptDisplay();
+            }
+
+            function startRecording() {
+                if (isRecording) return;
+                if (recognition) {
+                    try { recognition.abort(); } catch (e) {}
+                }
+                recognition = createRecognition();
+                if (!recognition) {
+                    updateStatus('error', '⚠️ 无法初始化语音识别');
+                    return;
+                }
+                finalTranscript = '';
+                interimTranscript = '';
+                updateTranscriptDisplay();
+                try { recognition.start(); } catch (e) {
+                    updateStatus('error', '⚠️ 启动失败，请刷新重试');
+                    isRecording = false;
+                    updateUIForIdle();
+                }
+            }
+
+            function stopRecording(manualStop = true) {
+                if (manualStop) userStoppedManually = true;
+                if (restartTimeout) { clearTimeout(restartTimeout);
+                    restartTimeout = null; }
+                if (recognition) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+                setTimeout(() => {
+                    if (isRecording) handleRecordingEnd();
+                }, 500);
+            }
+
+            function toggleRecording() {
+                if (isRecording) stopRecording(true);
+                else startRecording();
+            }
+
+            function updateUIForRecording() {
+                recordButton.classList.add('recording');
+                recordButton.innerHTML = '⏹️';
+                recordButton.title = '停止录音';
+                visualizerContainer.classList.add('active');
+                visualizerPlaceholder.style.opacity = '0';
+                allRipples.forEach(r => r.classList.add('active'));
+            }
+
+            function updateUIForIdle() {
+                recordButton.classList.remove('recording');
+                recordButton.innerHTML = '🎤';
+                recordButton.title = '开始录音';
+                visualizerContainer.classList.remove('active');
+                visualizerPlaceholder.style.opacity = '1';
+                allRipples.forEach(r => r.classList.remove('active'));
+                statusDot.classList.remove('listening', 'error');
+                drawIdleWaveform();
+            }
+
+            function updateStatus(type, message) {
+                statusText.textContent = message;
+                statusDot.classList.remove('listening', 'error');
+                if (type === 'listening') statusDot.classList.add('listening');
+                else if (type === 'error') statusDot.classList.add('error');
+                statusText.style.color = type === 'error' ? 'var(--danger)' : 'var(--text-secondary)';
+            }
+
+            function updateTranscriptDisplay() {
+                const combined = finalTranscript +
+                    (interimTranscript ? `<span class="interim-text">${escapeHtml(interimTranscript)}</span>` : '');
+                if (combined.trim().length > 0) {
+                    transcriptArea.innerHTML = combined;
+                    transcriptArea.classList.add('has-content');
+                    transcriptPlaceholder.style.display = 'none';
+                } else {
+                    transcriptArea.innerHTML = '';
+                    transcriptArea.classList.remove('has-content');
+                    transcriptPlaceholder.style.display = 'block';
+                }
+                transcriptArea.scrollTop = transcriptArea.scrollHeight;
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            function getTranscriptText() {
+                return finalTranscript.trim();
+            }
+
+            // ---------- 音频可视化（三阶段，带坐标优化） ----------
+            async function startAudioVisualization() {
+                stopAudioVisualization();
+                try {
+                    microphoneStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true,
+                            sampleRate: 44100,
+                        }
+                    });
+                    audioContext = new(window.AudioContext || window.webkitAudioContext)();
+                    analyser = audioContext.createAnalyser();
+                    analyser.fftSize = 256;
+                    analyser.smoothingTimeConstant = 0.7;
+                    const source = audioContext.createMediaStreamSource(microphoneStream);
+                    source.connect(analyser);
+                    // 获取真实采样率
+                    currentSampleRate = audioContext.sampleRate;
+                    visualizerPlaceholder.style.opacity = '0';
+                    drawAllVisualizations();
+                } catch (err) {
+                    console.warn('无法获取音频流:', err.message);
+                    currentSampleRate = 44100; // 后备
+                    drawSimulatedWaveform();
+                    visualizerPlaceholder.style.opacity = '0';
+                }
+            }
+
+            function stopAudioVisualization() {
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                    animationFrameId = null;
+                }
+                if (microphoneStream) {
+                    microphoneStream.getTracks().forEach(track => track.stop());
+                    microphoneStream = null;
+                }
+                if (audioContext && audioContext.state !== 'closed') {
+                    audioContext.close().catch(() => {});
+                    audioContext = null;
+                }
+                analyser = null;
+            }
+
+            function drawAllVisualizations() {
+                if (!isRecording || !analyser) {
+                    animationFrameId = null;
+                    return;
+                }
+                animationFrameId = requestAnimationFrame(drawAllVisualizations);
+
+                const fftSize = analyser.fftSize;
+                const bufferLength = analyser.frequencyBinCount;
+                const timeData = new Uint8Array(fftSize);
+                const freqData = new Uint8Array(bufferLength);
+
+                analyser.getByteTimeDomainData(timeData);
+                analyser.getByteFrequencyData(freqData);
+
+                // 主预览（频域柱状图）
+                drawMainPreview(freqData);
+                // 三阶段绘图（传入采样率与增益）
+                drawTimeDomainPlot(origCtx, timeData, origW, origH, '#0071e3', currentSampleRate, TIME_DOMAIN_GAIN);
+                const denoised = applyNoiseReduction(timeData);
+                drawTimeDomainPlot(denoCtx, denoised, denoW, denoH, '#34c759', currentSampleRate, TIME_DOMAIN_GAIN);
+                drawFreqPlot(freqCtx, freqData, freqW, freqH, '#ff9f0a', currentSampleRate, fftSize);
+            }
+
+            function drawSimulatedWaveform() {
+                if (!isRecording || !canvasCtx) {
+                    animationFrameId = null;
+                    return;
+                }
+                animationFrameId = requestAnimationFrame(drawSimulatedWaveform);
+                canvasCtx.clearRect(0, 0, canvasWidth, canvasHeight);
+                const centerY = canvasHeight / 2;
+                const barCount = 40;
+                const barWidth = (canvasWidth / barCount) * 0.5;
+                const gap = (canvasWidth / barCount) * 0.5;
+                const maxH = canvasHeight * 0.7;
+                const time = Date.now() / 300;
+                for (let i = 0; i < barCount; i++) {
+                    const t = time + i * 0.4;
+                    const amp = 0.5 + 0.5 * Math.sin(t * 1.7) * Math.cos(t * 0.6 + i * 0.2);
+                    const h = Math.max(3, (amp + Math.random() * 0.3) * maxH);
+                    const x = i * (barWidth + gap) + gap / 2;
+                    const y = centerY - h / 2;
+                    canvasCtx.fillStyle = '#0071e3';
+                    canvasCtx.globalAlpha = 0.7;
+                    canvasCtx.beginPath();
+                    canvasCtx.roundRect(x, y, barWidth, h, barWidth / 2);
+                    canvasCtx.fill();
+                }
+                canvasCtx.globalAlpha = 1;
+            }
+
+            function drawMainPreview(freqData) {
+                if (!canvasCtx || canvasWidth <= 0 || canvasHeight <= 0) return;
+                canvasCtx.clearRect(0, 0, canvasWidth, canvasHeight);
+                const barCount = Math.min(freqData.length, 48);
+                const barWidth = (canvasWidth / barCount) * 0.6;
+                const gap = (canvasWidth / barCount) * 0.4;
+                const maxH = canvasHeight * 0.8;
+                const centerY = canvasHeight / 2;
+                const grad = canvasCtx.createLinearGradient(0, 0, canvasWidth, 0);
+                grad.addColorStop(0, '#0071e3');
+                grad.addColorStop(0.5, '#409cff');
+                grad.addColorStop(1, '#0071e3');
+                for (let i = 0; i < barCount; i++) {
+                    const value = freqData[i] / 255;
+                    const h = Math.max(2, value * maxH);
+                    const x = i * (barWidth + gap) + gap / 2;
+                    const y = centerY - h / 2;
+                    canvasCtx.fillStyle = grad;
+                    canvasCtx.globalAlpha = 0.4 + value * 0.6;
+                    canvasCtx.beginPath();
+                    canvasCtx.roundRect(x, y, barWidth, h, barWidth / 2);
+                    canvasCtx.fill();
+                }
+                canvasCtx.globalAlpha = 1;
+            }
+
+            function applyNoiseReduction(data) {
+                const len = data.length;
+                const processed = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    if (i === 0 || i === len - 1) {
+                        processed[i] = data[i];
+                    } else {
+                        const a = data[i - 1],
+                            b = data[i],
+                            c = data[i + 1];
+                        if ((a <= b && b <= c) || (c <= b && b <= a)) processed[i] = b;
+                        else if ((b <= a && a <= c) || (c <= a && a <= b)) processed[i] = a;
+                        else processed[i] = c;
+                    }
+                }
+                const threshold = 2;
+                for (let i = 0; i < len; i++) {
+                    if (Math.abs(processed[i] - 128) <= threshold) {
+                        processed[i] = 128;
+                    }
+                }
+                return processed;
+            }
+
+            // ---------- 绘图函数（横坐标为时间，纵轴可放大） ----------
+            function drawTimeDomainPlot(ctx, data, w, h, color, sampleRate, gain) {
+                if (!ctx || w <= 0 || h <= 0) return;
+                ctx.clearRect(0, 0, w, h);
+                const margin = { top: 8, right: 10, bottom: 30, left: 42 };
+                const plotW = w - margin.left - margin.right;
+                const plotH = h - margin.top - margin.bottom;
+                if (plotW <= 0 || plotH <= 0) return;
+
+                // 背景色
+                ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--surface').trim() || '#fff';
+                ctx.fillRect(0, 0, w, h);
+
+                const axisColor = getComputedStyle(document.body).getPropertyValue('--text-tertiary').trim() || '#86868b';
+                ctx.strokeStyle = axisColor;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(margin.left, margin.top);
+                ctx.lineTo(margin.left, h - margin.bottom);
+                ctx.lineTo(w - margin.right, h - margin.bottom);
+                ctx.stroke();
+
+                // 横坐标标签：时间（毫秒）
+                const totalTimeMs = (data.length / sampleRate) * 1000;
+                ctx.fillStyle = axisColor;
+                ctx.font = '9px -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                const xSteps = 4;
+                for (let i = 0; i <= xSteps; i++) {
+                    const x = margin.left + (i / xSteps) * plotW;
+                    const timeMs = (i / xSteps) * totalTimeMs;
+                    ctx.fillText(timeMs.toFixed(1), x, h - margin.bottom + 14);
+                    ctx.beginPath();
+                    ctx.moveTo(x, h - margin.bottom);
+                    ctx.lineTo(x, h - margin.bottom + 4);
+                    ctx.stroke();
+                }
+                ctx.fillText('时间 (ms)', w / 2, h - 4);
+
+                // 纵坐标标签 (幅度，0/128/255)
+                ctx.textAlign = 'right';
+                const yTicks = [0, 128, 255];
+                yTicks.forEach(val => {
+                    const y = margin.top + (1 - val / 255) * plotH;
+                    ctx.fillText(val, margin.left - 6, y + 3);
+                    ctx.beginPath();
+                    ctx.moveTo(margin.left, y);
+                    ctx.lineTo(margin.left - 4, y);
+                    ctx.stroke();
+                });
+                ctx.save();
+                ctx.translate(10, h / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.textAlign = 'center';
+                ctx.fillText('幅度 (8-bit)', 0, 0);
+                ctx.restore();
+
+                // 绘制波形（应用增益放大）
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                for (let i = 0; i < data.length; i++) {
+                    const x = margin.left + (i / (data.length - 1)) * plotW;
+                    // 以128为零点进行放大，然后钳位到0-255
+                    let centered = data[i] - 128;
+                    let scaled = centered * gain + 128;
+                    let clamped = Math.max(0, Math.min(255, scaled));
+                    const y = margin.top + (1 - clamped / 255) * plotH;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            function drawFreqPlot(ctx, data, w, h, color, sampleRate, fftSize) {
+                if (!ctx || w <= 0 || h <= 0) return;
+                ctx.clearRect(0, 0, w, h);
+                const margin = { top: 8, right: 10, bottom: 30, left: 42 };
+                const plotW = w - margin.left - margin.right;
+                const plotH = h - margin.top - margin.bottom;
+                if (plotW <= 0 || plotH <= 0) return;
+
+                ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--surface').trim() || '#fff';
+                ctx.fillRect(0, 0, w, h);
+
+                const axisColor = getComputedStyle(document.body).getPropertyValue('--text-tertiary').trim() || '#86868b';
+                ctx.strokeStyle = axisColor;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(margin.left, margin.top);
+                ctx.lineTo(margin.left, h - margin.bottom);
+                ctx.lineTo(w - margin.right, h - margin.bottom);
+                ctx.stroke();
+
+                // 横坐标：频率 (Hz)
+                const nyquist = sampleRate / 2;
+                const binCount = data.length;
+                ctx.fillStyle = axisColor;
+                ctx.font = '9px -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                const xSteps = 4;
+                for (let i = 0; i <= xSteps; i++) {
+                    const x = margin.left + (i / xSteps) * plotW;
+                    const freqHz = (i / xSteps) * nyquist;
+                    ctx.fillText(freqHz.toFixed(0), x, h - margin.bottom + 14);
+                    ctx.beginPath();
+                    ctx.moveTo(x, h - margin.bottom);
+                    ctx.lineTo(x, h - margin.bottom + 4);
+                    ctx.stroke();
+                }
+                ctx.fillText('频率 (Hz)', w / 2, h - 4);
+
+                // 纵坐标
+                ctx.textAlign = 'right';
+                const yTicks = [0, 128, 255];
+                yTicks.forEach(val => {
+                    const y = margin.top + (1 - val / 255) * plotH;
+                    ctx.fillText(val, margin.left - 6, y + 3);
+                    ctx.beginPath();
+                    ctx.moveTo(margin.left, y);
+                    ctx.lineTo(margin.left - 4, y);
+                    ctx.stroke();
+                });
+                ctx.save();
+                ctx.translate(10, h / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.textAlign = 'center';
+                ctx.fillText('幅度', 0, 0);
+                ctx.restore();
+
+                // 柱状频谱
+                const barWidth = Math.max(2, plotW / binCount * 0.8);
+                const gap = (plotW / binCount) * 0.2;
+                for (let i = 0; i < binCount; i++) {
+                    const x = margin.left + i * (barWidth + gap);
+                    const barH = (data[i] / 255) * plotH;
+                    const y = margin.top + plotH - barH;
+                    ctx.fillStyle = color;
+                    ctx.globalAlpha = 0.8;
+                    ctx.fillRect(x, y, barWidth, barH);
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            // ---------- 历史记录 ----------
+            function saveToHistory(text) {
+                if (!text || text.trim().length === 0) return;
+                const record = {
+                    id: Date.now(),
+                    text: text.trim(),
+                    time: new Date().toISOString(),
+                    lang: languageSelect.value,
+                };
+                historyRecords.unshift(record);
+                if (historyRecords.length > 50) historyRecords = historyRecords.slice(0, 50);
+                persistHistory();
+            }
+
+            function persistHistory() {
+                try { localStorage.setItem('speech-recognition-history', JSON.stringify(historyRecords)); } catch (e) {}
+            }
+
+            function loadHistory() {
+                try {
+                    const stored = localStorage.getItem('speech-recognition-history');
+                    if (stored) historyRecords = JSON.parse(stored);
+                    if (!Array.isArray(historyRecords)) historyRecords = [];
+                } catch (e) { historyRecords = []; }
+            }
+
+            function renderHistory() {
+                if (historyRecords.length === 0) {
+                    historyList.innerHTML = '<li class="history-empty">暂无识别记录</li>';
+                    return;
+                }
+                historyList.innerHTML = historyRecords.map((record, index) => {
+                    const timeStr = formatTime(record.time);
+                    return `
+                        <li class="history-item" data-index="${index}">
+                            <span class="time-label">${timeStr}</span>
+                            <span class="content">${escapeHtml(record.text)}</span>
+                            <button class="copy-btn" data-index="${index}">📋</button>
+                        </li>`;
+                }).join('');
+                historyList.querySelectorAll('.history-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        if (e.target.classList.contains('copy-btn')) return;
+                        const idx = parseInt(item.getAttribute('data-index'));
+                        if (idx >= 0 && idx < historyRecords.length) copyText(historyRecords[idx].text);
+                    });
+                });
+                historyList.querySelectorAll('.copy-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const idx = parseInt(btn.getAttribute('data-index'));
+                        if (idx >= 0 && idx < historyRecords.length) copyText(historyRecords[idx].text);
+                    });
+                });
+            }
+
+            function formatTime(isoString) {
+                try {
+                    const date = new Date(isoString);
+                    const now = new Date();
+                    const diffMin = Math.floor((now - date) / 60000);
+                    if (diffMin < 1) return '刚刚';
+                    if (diffMin < 60) return `${diffMin}分钟前`;
+                    if (diffMin < 1440) return `${Math.floor(diffMin/60)}小时前`;
+                    const m = String(date.getMonth() + 1).padStart(2, '0');
+                    const d = String(date.getDate()).padStart(2, '0');
+                    const h = String(date.getHours()).padStart(2, '0');
+                    const min = String(date.getMinutes()).padStart(2, '0');
+                    return `${m}/${d} ${h}:${min}`;
+                } catch (e) { return ''; }
+            }
+
+            function clearHistory() {
+                historyRecords = [];
+                persistHistory();
+                renderHistory();
+                showToast('✅ 历史记录已清空');
+            }
+
+            function copyText(text) {
+                if (!text || text.trim().length === 0) { showToast('⚠️ 没有可复制的文字'); return; }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(() => showToast('✅ 已复制到剪贴板')).catch(() => fallbackCopy(
+                        text));
+                } else fallbackCopy(text);
+            }
+
+            function fallbackCopy(text) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try { document.execCommand('copy');
+                    showToast('✅ 已复制'); } catch (e) { showToast('⚠️ 复制失败'); }
+                document.body.removeChild(textarea);
+            }
+
+            function downloadTranscript() {
+                const text = getTranscriptText();
+                if (!text) { showToast('⚠️ 没有可下载的文字'); return; }
+                const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `语音识别_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('✅ 文字已下载');
+            }
+
+            function clearTranscript() {
+                finalTranscript = '';
+                interimTranscript = '';
+                updateTranscriptDisplay();
+                showToast('✅ 文字已清除');
+            }
+
+            function showToast(message) {
+                toast.textContent = message;
+                toast.classList.add('show');
+                clearTimeout(toast._timeout);
+                toast._timeout = setTimeout(() => toast.classList.remove('show'), 2000);
+            }
+
+            function loadTheme() {
+                const saved = localStorage.getItem('speech-recognition-theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const theme = saved || (prefersDark ? 'dark' : 'light');
+                document.body.setAttribute('data-theme', theme);
+                updateThemeIcon(theme);
+            }
+
+            function toggleTheme() {
+                const current = document.body.getAttribute('data-theme');
+                const next = current === 'dark' ? 'light' : 'dark';
+                document.body.setAttribute('data-theme', next);
+                localStorage.setItem('speech-recognition-theme', next);
+                updateThemeIcon(next);
+                showToast(next === 'dark' ? '🌙 深色模式' : '☀️ 浅色模式');
+            }
+
+            function updateThemeIcon(theme) {
+                themeToggle.textContent = theme === 'dark' ? '☀️' : '🌓';
+            }
+
+            function bindEvents() {
+                recordButton.addEventListener('click', toggleRecording);
+                document.addEventListener('keydown', (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)
+                        return;
+                    if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                        e.preventDefault();
+                        toggleRecording();
+                    }
+                });
+                copyBtn.addEventListener('click', () => copyText(getTranscriptText()));
+                clearBtn.addEventListener('click', clearTranscript);
+                downloadBtn.addEventListener('click', downloadTranscript);
+                clearHistoryBtn.addEventListener('click', clearHistory);
+                themeToggle.addEventListener('click', toggleTheme);
+                languageSelect.addEventListener('change', () => {
+                    if (isRecording && recognition) {
+                        recognition.lang = languageSelect.value;
+                        stopRecording(true);
+                        setTimeout(() => { if (!isRecording) startRecording(); }, 400);
+                    }
+                });
+                window.addEventListener('beforeunload', () => {
+                    if (isRecording) stopRecording(true);
+                    stopAudioVisualization();
+                });
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden && isRecording) {
+                        stopRecording(true);
+                        showToast('⏸️ 页面隐藏，录音已暂停');
+                    }
+                });
+                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+                    if (!localStorage.getItem('speech-recognition-theme')) {
+                        const theme = e.matches ? 'dark' : 'light';
+                        document.body.setAttribute('data-theme', theme);
+                        updateThemeIcon(theme);
+                    }
+                });
+                window.addEventListener('resize', () => { resizeAllCanvases(); if (!isRecording) drawIdleWaveform
+                (); });
+            }
+
+            init();
+            console.log('✅ 语音识别三阶段可视化应用已启动 (横轴时间, 波形自动放大)');
+        })();
+    </script>
+</body>
+</html>
